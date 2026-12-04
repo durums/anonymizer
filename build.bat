@@ -38,7 +38,7 @@ pyinstaller ^
     --noconsole ^
     --distpath . ^
     --name Anonymisierer ^
-    --add-data "blacklist.txt;." ^
+    --add-data "listen;listen" ^
     --hidden-import openpyxl ^
     --hidden-import email ^
     --hidden-import email.mime ^

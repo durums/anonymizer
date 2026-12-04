@@ -23,8 +23,9 @@ app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 # PyInstaller: gebundelte Dateien liegen in sys._MEIPASS, eigene Konfig neben der .exe
 _BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 _EXE_DIR = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
-BLACKLIST_DATEI = _EXE_DIR / "blacklist.txt"
-_BUNDLE_BLACKLIST = _BUNDLE_DIR / "blacklist.txt"
+LISTEN_ORDNER = _EXE_DIR / "listen"
+_BUNDLE_LISTEN = _BUNDLE_DIR / "listen"
+_ALTE_BLACKLIST = _EXE_DIR / "blacklist.txt"
 ERLAUBTE_ENDUNGEN = {".eml", ".mbox", ".txt", ".csv", ".xlsx"}
 
 _letzter_heartbeat = time.time()
@@ -49,13 +50,11 @@ KATEGORIEN = [
 ]
 
 
-def _lade_blacklist():
-    # Zuerst neben der .exe schauen, dann im Bundle (PyInstaller)
-    for pfad in (BLACKLIST_DATEI, _BUNDLE_BLACKLIST):
-        if pfad.exists():
-            return [z.strip() for z in pfad.read_text(encoding="utf-8").splitlines()
-                    if z.strip() and not z.lstrip().startswith("#")]
-    return []
+def _listen_ordner():
+    for ordner in (LISTEN_ORDNER, _BUNDLE_LISTEN):
+        if ordner.is_dir():
+            return ordner
+    return None
 
 
 @app.after_request
@@ -88,7 +87,12 @@ def heartbeat():
 
 @app.route("/api/blacklist")
 def blacklist_begriffe():
-    return jsonify({"begriffe": _lade_blacklist()})
+    from anony import _lade_listen_ordner
+    ordner = _listen_ordner()
+    if ordner:
+        listen = _lade_listen_ordner(ordner)
+        return jsonify({"begriffe": listen["begriffe"]})
+    return jsonify({"begriffe": []})
 
 
 @app.route("/anonymize", methods=["POST"])
@@ -98,8 +102,15 @@ def anonymisieren():
         return jsonify({"fehler": "Keine Dateien hochgeladen."}), 400
 
     blacklist_raw = request.form.get("blacklist", "")
-    begriffe = _lade_blacklist()
-    begriffe += [z.strip() for z in blacklist_raw.splitlines() if z.strip()]
+    extra_begriffe = [z.strip() for z in blacklist_raw.splitlines() if z.strip()]
+
+    # Fallback: alte blacklist.txt neben der .exe (vor Migration zu listen/)
+    if not _listen_ordner() and _ALTE_BLACKLIST.exists():
+        try:
+            extra_begriffe += [z.strip() for z in _ALTE_BLACKLIST.read_text(encoding="utf-8").splitlines()
+                               if z.strip() and not z.lstrip().startswith("#")]
+        except OSError:
+            pass
 
     dateien = []
     for f in dateien_roh:
@@ -112,7 +123,9 @@ def anonymisieren():
         dateien.append((name, daten))
 
     try:
-        ergebnisse, statistik = anonymisiere_dateien(dateien, kein_ner=True, begriffe=begriffe)
+        ergebnisse, statistik = anonymisiere_dateien(
+            dateien, kein_ner=True, begriffe=extra_begriffe,
+            listen_ordner=_listen_ordner())
     except Exception as e:
         return jsonify({"fehler": f"Fehler bei der Anonymisierung: {type(e).__name__}: {e}"}), 500
 

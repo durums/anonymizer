@@ -50,25 +50,62 @@ STOP = frozenset({
 })
 
 FIRMENZUSATZ = frozenset({
+    # DE/AT/CH
     "gmbh", "ag", "kg", "ohg", "gbr", "ug", "se", "eg", "mbh", "kgaa",
     "e.v", "e.k", "e.g", "ev", "ek",
     "partg", "partgmbb",
-    "co", "inc", "ltd", "llc", "corp", "plc", "sa", "sarl", "bv", "nv", "srl",
     "stiftung", "verein", "genossenschaft",
     "haftungsbeschränkt", "haftungsbeschraenkt",
+    # international
+    "co", "inc", "ltd", "llc", "llp", "lp", "corp", "plc", "pllc",
+    "sa", "sarl", "sas", "sasu", "eurl",       # FR
+    "bv", "nv", "vof", "cv",                     # NL/BE
+    "srl", "spa", "snc", "sapa",                  # IT
+    "sl", "slu", "sau",                           # ES
+    "sp", "zoo", "ska",                           # PL
+    "ab", "hb", "kb",                             # SE
+    "as", "asa", "ans",                           # NO
+    "aps", "ivs",                                 # DK
+    "oy", "oyj",                                  # FI
+    "kft", "zrt", "nyrt", "bt",                   # HU
+    "sro", "spol", "as",                          # CZ/SK
+    "ood", "ead", "ad",                           # BG
+    "ooo", "oao", "zao",                          # RU
+    "doo", "dd",                                  # HR/SI/RS
+    "pty", "proprietary",                         # AU/ZA
+    "pte",                                        # SG
+    "kabushiki", "kk", "gk",                      # JP
+    "bhd", "sdn",                                 # MY
+    "group", "holding", "holdings",
+    "international", "consulting", "solutions", "services", "systems",
+    "partners", "associates", "industries",
 })
 
 WORT_RE = re.compile(r"[^\W\d_]+(?:[''\-][^\W\d_]+)*\.?", re.UNICODE)
 TOKEN_RE = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]", re.UNICODE)
 
-KOPFZEILE = re.compile(r"^(?:Von|An|Cc|Bcc|From|To|Reply-To):[ \t]+(.*)", re.I)
-BETREFFZEILE = re.compile(r"^(?:Betreff|Subject):[ \t]", re.I)
+KOPFZEILE = re.compile(r"^(?:Von|An|Cc|Bcc|From|To|Reply-To|De|À|A):[ \t]+(.*)", re.I)
+BETREFFZEILE = re.compile(r"^(?:Betreff|Subject|Objet|Oggetto|Asunto):[ \t]", re.I)
+
+_RECHTSFORM = (
+    r"(?:GmbH(?:\s*&\s*Co\.?\s*(?:KG(?:aA)?|OHG))?|AG|KG(?:aA)?|OHG|GbR|UG|SE|eG|"
+    r"e\.?\s?[VKG]\.?|mbH|Inc\.?|Ltd\.?|LLC|LLP|Corp\.?|PLC|"
+    r"SA[SU]?|S\.?[aà]\.?r\.?l\.?|EURL|"
+    r"BV|NV|VOF|CV|SRL|SpA|SNC|"
+    r"S\.?L\.?U?\.?|SAU|"
+    r"AB|Oy(?:j)?|A/S|ApS|AS[A]?|ANS|"
+    r"Kft\.?|Zrt\.?|Bt\.?|"
+    r"s\.?r\.?o\.?|spol\.?|"
+    r"OOO|OAO|ZAO|"
+    r"d\.?o\.?o\.?|d\.?d\.?|"
+    r"Pty\.?|Pte\.?|Sdn\.?|Bhd\.?|"
+    r"Partg(?:mbB)?|Stiftung|Verein|Genossenschaft|"
+    r"Group|Holding|Holdings)"
+)
 
 FIRMA_RE = re.compile(
-    r"(\b[A-ZÄÖÜ][\w.\-]*(?:[ \t]+(?:[A-ZÄÖÜ&][\w.\-]*|und|u\.|am|im|an|von|vom|zum|zur))*?)\s+"
-    r"(GmbH(?:\s*&\s*Co\.?\s*(?:KG(?:aA)?|OHG))?|AG|KG(?:aA)?|OHG|GbR|UG|SE|eG|"
-    r"e\.?\s?[VKG]\.?|mbH|Inc\.?|Ltd\.?|LLC|Corp\.?|PLC|SA|S\.?[aà]\.?r\.?l\.?|"
-    r"BV|NV|SRL|Partg(?:mbB)?|Stiftung|Verein|Genossenschaft)\b"
+    r"(\b[A-ZÄÖÜ][\w.\-]*(?:[ \t]+(?:[A-ZÄÖÜ&][\w.\-]*|und|u\.|and|am|im|an|von|vom|zum|zur|of|the|de|du|des|la|le))*?)\s+"
+    r"(" + _RECHTSFORM + r")\b"
 )
 
 MAIL_IN_KLAMMERN = re.compile(r"<([\w.%+\-]+@[\w\-]+(?:\.[\w\-]+)*\.[A-Za-z]{2,})>")
@@ -76,7 +113,10 @@ MAIL_IN_KLAMMERN = re.compile(r"<([\w.%+\-]+@[\w\-]+(?:\.[\w\-]+)*\.[A-Za-z]{2,}
 NAMENSSPALTE = re.compile(
     r"(?i)\b(?:name|vorname|nachname|ansprechpartner|kontakt(?:person)?|"
     r"sachbearbeiter|bearbeiter|verfasser|autor|absender|empf[äa]nger|"
-    r"mitarbeiter|kunde|kundenname|inhaber|gesch[äa]ftsf[üu]hrer)\b"
+    r"mitarbeiter|kunde|kundenname|inhaber|gesch[äa]ftsf[üu]hrer|"
+    r"first[\s_-]?name|last[\s_-]?name|surname|given[\s_-]?name|family[\s_-]?name|"
+    r"full[\s_-]?name|contact|employee|manager|director|owner|author|sender|recipient|"
+    r"nom|prénom|cognome|nombre|apellido|achternaam|voornaam|nazwisko|imię)\b"
 )
 
 ROLLEN_RE = re.compile(
@@ -148,10 +188,17 @@ _DIGRAPH_UMLAUT = [
 ]
 
 ANREDE_RE = re.compile(
-    r'\b(?:Herr(?:n)?|Frau|Hr\.|Fr\.)\s+'
-    r'(?:(?:Dr|Prof|Dipl|Ing|Mag)\.?\s+)*'
-    r'((?:[A-ZÄÖÜ][a-zäöüß]+|von|van|de|der|zu|zum|zur)'
-    r'(?:\s+(?:[A-ZÄÖÜ][a-zäöüß]+|von|van|de|der|zu|zum|zur)){0,3})',
+    r'\b(?:Herr(?:n)?|Frau|Hr\.|Fr\.'
+    r'|Mr\.?|Mrs\.?|Ms\.?|Miss|Sir|Madam|Dame'
+    r'|Monsieur|Madame|Mme\.?|Mlle\.?'
+    r'|Sig(?:nor[ea]?)?\.?|Dott(?:\.(?:ssa)?|oressa)?'
+    r'|Se[ñn]or[a]?|Sr[a]?\.?|Don|Do[ñn]a'
+    r'|Dhr\.?|Mevr\.?|Mevrouw'
+    r'|Pan[ií]?|Pani'
+    r')\s+'
+    r'(?:(?:Dr|Prof|Dipl|Ing|Mag|Ir|Drs|Bc|Mgr|Avv|Me|Lic)\.?\s+)*'
+    r'((?:[A-ZÄÖÜÉÈÊËÀÂÎÏÔÙÛÇÑÁÍÓÚ][a-zäöüßéèêëàâîïôùûçñáíóú]+|von|van|de|der|zu|zum|zur|di|del|della|dos|da|du|le|la|y)'
+    r'(?:\s+(?:[A-ZÄÖÜÉÈÊËÀÂÎÏÔÙÛÇÑÁÍÓÚ][a-zäöüßéèêëàâîïôùûçñáíóú]+|von|van|de|der|zu|zum|zur|di|del|della|dos|da|du|le|la|y)){0,3})',
     re.UNICODE
 )
 
@@ -237,12 +284,6 @@ def _firma_ok(text, s, e):
     return (offset, e)
 
 
-_RECHTSFORM = (
-    r"(?:GmbH(?:\s*&\s*Co\.?\s*(?:KG(?:aA)?|OHG))?|AG|KG(?:aA)?|OHG|GbR|UG|SE|eG|"
-    r"e\.?\s?[VKG]\.?|mbH|Inc\.?|Ltd\.?|LLC|Corp\.?|PLC|SA|S\.?[aà]\.?r\.?l\.?|"
-    r"BV|NV|SRL|Partg(?:mbB)?|Stiftung|Verein|Genossenschaft)"
-)
-
 FIRMA_MUSTER_RE = re.compile(
     r"\b[\w][\w.\-@]*(?:[ \t]+[\w.\-@&]+){0,5}[ \t]+" + _RECHTSFORM + r"\b"
 )
@@ -254,31 +295,81 @@ MUSTER = [
     ("URL", re.compile(r"(?i)\b(?:https?://|www\.)[^\s<>\"'\[\]()]+"), 90, 0, _url_ok),
     ("IBAN", re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b"), 85, 0, _iban_ok),
     ("STEUER_ID", re.compile(r"\b\d{2} ?\d{3} ?\d{3} ?\d{3}\b"), 78, 0, _steuer_ok),
-    ("UST_ID", re.compile(r"\b(?:DE ?\d{9}|ATU ?\d{8})\b"), 80, 0, None),
-    ("HANDELSREGISTER", re.compile(r"(?i)\bHR[AB][ \t/-]?(?:(?:Nr\.?|Nummer)[ \t:.-]*)?[ \t/-]?\d{2,10}(?: ?[A-Z]{1,2}\b)?"), 80, 0, None),
+    ("UST_ID", re.compile(
+        r"\b(?:DE ?\d{9}|ATU ?\d{8}|CHE[- ]?\d{3}\.?\d{3}\.?\d{3}"
+        r"|FR ?[0-9A-Z]{2} ?\d{9}|GB ?\d{9}(?:\d{3})?|NL ?\d{9}B\d{2}"
+        r"|BE ?0?\d{9,10}|IT ?\d{11}|ES ?[A-Z0-9]\d{7}[A-Z0-9]"
+        r"|PL ?\d{10}|CZ ?\d{8,10}|DK ?\d{8}|SE ?\d{12}"
+        r"|FI ?\d{8}|HU ?\d{8}|IE ?\d{7}[A-Z]{1,2}"
+        r"|PT ?\d{9}|RO ?\d{2,10}|SK ?\d{10}|BG ?\d{9,10}"
+        r"|HR ?\d{11}|SI ?\d{8}|LU ?\d{8}|EL ?\d{9}"
+        r"|LT ?(?:\d{9}|\d{12})|LV ?\d{11}|EE ?\d{9}"
+        r"|CY ?\d{8}[A-Z]|MT ?\d{8})\b"), 80, 0, None),
+    ("HANDELSREGISTER", re.compile(
+        r"(?i)\b(?:"
+        r"HR[AB][ \t/-]?(?:(?:Nr\.?|Nummer)[ \t:.-]*)?[ \t/-]?\d{2,10}(?: ?[A-Z]{1,2})?"
+        r"|(?:company|registration)[ \t]*(?:no\.?|number|nr\.?)[ \t:.-]*\d{5,10}"
+        r"|KvK[ \t/-]?\d{8}"                                   # NL
+        r"|RCS[ \t]+\w+[ \t]+[A-Z][ \t]?\d{3}[ \t]?\d{3}"     # FR
+        r"|(?:SIRET|SIREN)[ \t:.-]*\d{9,14}"                   # FR
+        r"|P\.?IVA[ \t:.-]*\d{11}"                              # IT
+        r"|CIF[ \t:.-]*[A-Z]\d{7,8}"                            # ES
+        r"|KRS[ \t:.-]*\d{10}"                                  # PL
+        r"|(?:company|org\.?)[ \t]*(?:reg(?:istration)?\.?|nr\.?|no\.?)[ \t:.-]*\d{4,12}"
+        r")\b"), 80, 0, None),
     ("POSITION", POSITION_RE, 72, 0, None),
     ("FIRMA", FIRMA_MUSTER_RE, 50, 0, _firma_ok),
     ("NUMMER", re.compile(
         r"(?i)\b(?:(?:kunden|vertrags|rechnungs|auftrags|bestell|angebots|mitglieds|versicherungs|personal"
         r"|policen|vorgangs|lieferanten|debitoren|kreditoren|steuer|akten|kassen)[\s-]*"
-        r"(?:nummer|nr\.?|no\.?|zeichen|id)|ticket|referenz|ref\.|az\.|kd\.?-?nr\.?)[\s.:#-]*"
+        r"(?:nummer|nr\.?|no\.?|zeichen|id)"
+        r"|(?:customer|client|contract|invoice|order|account|member|policy|employee|vendor|supplier"
+        r"|reference|case|file|dossier|claim|permit|license|licence)[\s-]*"
+        r"(?:number|no\.?|nr\.?|id|ref\.?)"
+        r"|(?:numéro|n°|nº)[\s-]*(?:client|contrat|facture|commande|dossier|compte)"
+        r"|ticket|referenz|ref\.|az\.|kd\.?-?nr\.?)[\s.:#-]*"
         r"((?=[A-Za-z0-9./-]*\d)[A-Za-z0-9](?:[A-Za-z0-9./-]*[A-Za-z0-9])?)"), 75, 1, None),
     ("IP", re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d|\.\d)"), 70, 0, _ip_ok),
     ("ADRESSE", re.compile(
         r"\b[A-ZÄÖÜ][a-zäöüß]+(?:[- ][A-ZÄÖÜ][a-zäöüß]+){0,3}"
-        r"(?:[- ]?(?i:straße|strasse|str\.|weg|gasse|platz|allee|chaussee|promenade)"
+        r"(?:[- ]?(?i:straße|strasse|str\.|weg|gasse|platz|allee|chaussee|promenade"
+        r"|street|st\.|road|rd\.|avenue|ave\.|boulevard|blvd\.|lane|ln\.|drive|dr\."
+        r"|court|ct\.|place|pl\.|terrace|square|circle|way|trail"
+        r"|rue|impasse|chemin|allée|route"
+        r"|via|viale|piazza|corso|vicolo"
+        r"|calle|avenida|paseo|camino|plaza"
+        r"|straat|laan|weg|plein|singel|gracht|kade)"
         r"|[- ](?i:ring|damm|ufer|markt|park|berg|feld|hof|garten|graben|steig|pfad|kamp|anger))"
         r"[ \t]*\d{1,4}[ \t]?[a-zA-Z]?(?:[ \t]?[-/][ \t]?\d{1,4}[a-zA-Z]?)?(?!\w)"), 65, 0, _strasse_ok),
+    ("ADRESSE", re.compile(
+        r"(?i)\b(?:rue|avenue|boulevard|impasse|chemin|allée|route|place"
+        r"|via|viale|piazza|corso|vicolo|largo"
+        r"|calle|avenida|paseo|camino|plaza|carrer)"
+        r"[ \t]+(?:de[ \t]+(?:la|l['’])|des|du|della|delle|degli|del|di|de)?"
+        r"[ \t]*[A-ZÄÖÜÉÈÊËÀÂÎÏÔÙÛÇÑ][a-zäöüßéèêëàâîïôùûçñ]+"
+        r"(?:[- ][A-Za-zäöüéèêëàâîïôùûçñ]+){0,3}"
+        r"[ \t]+\d{1,4}[ \t]?[a-zA-Z]?(?!\w)"), 65, 0, _strasse_ok),
     ("PLZ_ORT", re.compile(
         r"(?m)(?:^[ \t>]*|(?<=[,|·–—-])[ \t]?)"
-        r"((?:D-)?\d{5}[ \t]+[A-ZÄÖÜ][a-zäöüß]+"
-        r"(?:[- ](?:[A-ZÄÖÜ][a-zäöüß]+|am|an|im|in|ob|bei|vor|a\.|i\.)(?=[\s,.;]|$)){0,3})"), 65, 1, _ort_ok),
+        r"((?:"
+        r"(?:[A-Z]{1,2}-)?\d{4,5}"                           # DE/FR/IT/ES/NL(4)/BE(4)
+        r"|[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}"                  # UK (SW1A 1AA)
+        r"|\d{4} [A-Z]{2}"                                    # NL (1234 AB)
+        r"|\d{5}(?:-\d{4})?"                                  # US (12345 or 12345-6789)
+        r")"
+        r"[ \t]+[A-ZÄÖÜ][a-zäöüß]+"
+        r"(?:[- ](?:[A-ZÄÖÜ][a-zäöüß]+|am|an|im|in|ob|bei|vor|a\.|i\."
+        r"|upon|on|le|la|les|sur|sous|de|du|des|di|del|delle|degli)(?=[\s,.;]|$)){0,3}"
+        r")"), 65, 1, _ort_ok),
     ("TEL", re.compile(
         r"(?<![\w+/.])(?:(?:\+|00)[1-9]\d{0,2}[ ./-]?(?:\(0\)[ ./-]?)?|\(0\d{1,5}\)[ ./-]?|0)"
         r"\d{1,12}(?:[ ./-]{1,3}\d{1,12}){0,5}(?![\w/])"), 60, 0, _tel_ok),
     ("DOMAIN", re.compile(
         r"(?<![\w@.\-/])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-        r"(?:de|com|net|org|eu|at|ch|io|info|biz|co|uk|nl|fr|it|es|pl|be|lu|local|lan|intern|corp|cloud)"
+        r"(?:de|com|net|org|eu|at|ch|io|info|biz|co|uk|nl|fr|it|es|pl|be|lu|se|no|dk|fi"
+        r"|pt|cz|sk|hu|hr|si|bg|ro|gr|ie|lt|lv|ee|ru|ua|us|ca|au|nz|jp|cn|in|br|mx|za"
+        r"|gov|edu|mil|int|pro|name|mobi|tel|asia|xyz|online|site|tech|app|dev|ai"
+        r"|local|lan|intern|corp|cloud)"
         r"(?![\w-]|\.[a-z0-9])", re.I), 58, 0, None),
 ]
 
@@ -288,6 +379,13 @@ MUSTER = [
 # ---------------------------------------------------------------------------
 def _norm(wort):
     return wort.rstrip(".").casefold()
+
+
+def _akzent_entfernen(wort):
+    """Strip all diacritics/accents: é→e, à→a, ç→c, ñ→n, ü→u, etc."""
+    nfkd = unicodedata.normalize("NFKD", wort)
+    result = "".join(c for c in nfkd if unicodedata.category(c) != "Mn")
+    return result if result != wort else None
 
 
 def _umlaut_variante(wort):
@@ -320,6 +418,9 @@ def _varianten(wort):
     umlaut_form = _rueck_umlaut_variante(wort)
     if umlaut_form:
         v.update(_case_varianten(umlaut_form))
+    plain = _akzent_entfernen(wort)
+    if plain:
+        v.update(_case_varianten(plain))
     return v
 
 
@@ -439,6 +540,63 @@ class Anonymisierer:
         alt = eintraege.get(key)
         if alt is None or prio > alt[2]:
             eintraege[key] = (label, gruppe, prio)
+
+    _DICT_STOP = STOP | frozenset(
+        "alle allen aller alles also alt andere anderer bad bald bar bau berg besser "
+        "bitte bitter burg dahin danke dann darin das davor der des dick die dies diesen "
+        "eck ehe einem ende eng fein fern fort gar gering gross grosse gut guter gutes "
+        "hart haupt haus heiss hell her herb jene jung kalt kann klein kleiner klug kurz "
+        "lang lange langer langsam leer lieb liebe lieber locker lustig man manchen meinen "
+        "meiner mir nass neben neu neue neuen neuer nie nur oder offen platz reich rein "
+        "rief sag sage sauer scharf schnell schon see sein sondern spitz stark stein viel "
+        "von weil welch welcher wen wenn wieder wild will wunder zum zur "
+        "alle been both came come could did done each even every few find first found full "
+        "gave get give goes gone good got great hand hard help here high home how just keep "
+        "kind know last left let life like line live long look made make many may mean much "
+        "must name need never new next now off old once one only open other out over own "
+        "part past put quite real rest right run said same saw say set show side some still "
+        "such sure take tell than them then think time too turn two under upon use very want "
+        "way well went what when where which while who why wide wish word work year "
+        "nett frei gross klein dünn weich breit schmal flach rund eckig dumm schlau "
+        "grob mild süss herb frisch warm kühl trocken dunkel laut leise schwach arm "
+        "schlecht schön lustig traurig".split()
+    )
+
+    def telefon_liste(self, nummern):
+        """Registriert Telefonnummern aus einer Liste.
+
+        Normalisiert jede Nummer zu reinen Ziffern und erstellt ein Regex-Pattern
+        das beliebige Trennzeichen (Leerzeichen, Bindestriche, Schrägstriche, Punkte,
+        Klammern) zwischen den Ziffern erlaubt.
+        """
+        for roh in nummern:
+            roh = roh.strip()
+            if not roh:
+                continue
+            ziffern = re.sub(r"\D", "", roh)
+            if len(ziffern) < 5:
+                continue
+            gruppe = ("TEL", ziffern)
+            # Regex: jede Ziffer, optional gefolgt von Trennzeichen
+            muster = r"(?<!\d)" + r"[ ./-]*".join(re.escape(z) for z in ziffern) + r"(?!\d)"
+            self._begriffe_sub.append(
+                (re.compile(muster), "TEL", gruppe, PRIO_BEGRIFF)
+            )
+
+    def namen_woerterbuch(self, namen):
+        """Registriert eine große Liste bekannter Vornamen/Nachnamen effizient.
+
+        Nutzt nur den Token-Index (_term), nicht die langsame Regex-Liste.
+        namen: Iterable von Strings (ein Name pro Eintrag).
+        """
+        for roh in namen:
+            roh = roh.strip()
+            if not roh or len(roh) < 3 or roh.casefold() in self._DICT_STOP or roh.casefold() in self.ausnahmen:
+                continue
+            gruppe = ("PERSON", frozenset({roh.casefold()}))
+            self.teil_gruppe.setdefault(roh.casefold(), gruppe)
+            for v in _varianten(roh):
+                self._term(v, "PERSON", gruppe, ci=False, prio=PRIO_AUTO)
 
     def begriff(self, text, label="BEGRIFF"):
         text = " ".join(text.split())
@@ -1051,12 +1209,67 @@ def laden_bytes(name, daten, filt=None):
     raise ValueError(f"Format {endung or '(ohne Endung)'} nicht unterstützt – erlaubt: .txt .csv .xlsx .mbox .eml")
 
 
-def anonymisiere_dateien(dateien, kein_ner=True, begriffe=()):
+def _lade_namensliste(pfad):
+    """Liest eine Namensliste (ein Name pro Zeile, # = Kommentar).
+
+    Unterstützt auch 'Nachname, Vorname Zweitname' – jeder Namensteil
+    wird einzeln registriert (Müller + Thomas + Alexander).
+    """
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            zeilen = f.readlines()
+    except FileNotFoundError:
+        return []
+    namen = []
+    for z in zeilen:
+        z = z.strip()
+        if not z or z.startswith("#"):
+            continue
+        if "," in z:
+            teile = [t.strip() for t in z.split(",", 1)]
+            for t in teile:
+                for wort in t.split():
+                    if wort:
+                        namen.append(wort)
+        else:
+            namen.append(z)
+    return namen
+
+
+def _lade_listen_ordner(ordner):
+    """Liest alle .txt-Dateien in einem Ordner.
+
+    Erkennt den Typ am Dateinamen:
+    - 'namen'/'vornamen'/'nachnamen' → Namenswörterbuch (effizientes Token-Matching)
+    - 'tel'/'telefon'/'phone'/'nummern' → Telefonnummern (Label TEL)
+    - alles andere → Blacklist-Begriffe
+
+    Gibt zurück: dict mit keys 'begriffe', 'namen', 'telefon'.
+    """
+    ordner = Path(ordner)
+    if not ordner.is_dir():
+        return {"begriffe": [], "namen": [], "telefon": []}
+    begriffe, namen, telefon = [], [], []
+    for datei in sorted(ordner.glob("*.txt")):
+        eintraege = _lade_namensliste(datei)
+        stem = datei.stem.lower()
+        if any(w in stem for w in ("namen", "vorname", "nachname", "surname", "firstname")):
+            namen.extend(eintraege)
+        elif any(w in stem for w in ("tel", "telefon", "phone", "nummern", "rufnummer")):
+            telefon.extend(eintraege)
+        else:
+            begriffe.extend(eintraege)
+    return {"begriffe": begriffe, "namen": namen, "telefon": telefon}
+
+
+def anonymisiere_dateien(dateien, kein_ner=True, begriffe=(), namensliste=(), listen_ordner=None):
     """Anonymisiert Dateien komplett im Arbeitsspeicher.
 
     dateien: Liste von (dateiname, bytes)
     kein_ner: spaCy-NER abschalten (Standard: True für Web)
     begriffe: Liste von Begriffen die zusätzlich anonymisiert werden (Blacklist)
+    namensliste: Iterable bekannter Vornamen/Nachnamen für das Wörterbuch
+    listen_ordner: Pfad zu einem Ordner mit .txt-Dateien (Blacklists + Namenslisten)
 
     Gibt zurück: (ergebnisse, statistik)
         ergebnisse: Liste von (dateiname, anonymisierte_bytes)
@@ -1064,7 +1277,20 @@ def anonymisiere_dateien(dateien, kein_ner=True, begriffe=()):
     """
     filt = Filter()
     anon = Anonymisierer()
-    for term in begriffe:
+    listen = {"begriffe": [], "namen": [], "telefon": []}
+    if listen_ordner is None:
+        auto = Path(__file__).resolve().parent / "listen"
+        if auto.is_dir():
+            listen_ordner = auto
+    if listen_ordner:
+        listen = _lade_listen_ordner(listen_ordner)
+    alle_namen = list(namensliste) + listen["namen"]
+    if alle_namen:
+        anon.namen_woerterbuch(alle_namen)
+    if listen["telefon"]:
+        anon.telefon_liste(listen["telefon"])
+    alle_begriffe = list(begriffe) + listen["begriffe"]
+    for term in alle_begriffe:
         term = term.strip()
         if term:
             anon.begriff(term, "BEGRIFF")
@@ -1176,6 +1402,9 @@ def main():
                     help="spaCy-Modell (Standard: de_core_news_lg, sonst md/sm)")
     ap.add_argument("--ner-labels", default="PER,ORG,LOC",
                     help="NER-Typen, z. B. PER oder PER,ORG (Standard: PER,ORG,LOC)")
+    ap.add_argument("--listen", type=Path, default=None,
+                    help="Ordner mit .txt-Listen (Namen, Telefon, Blacklist); "
+                         "Standard: 'listen/' neben dem Skript")
     ap.add_argument("--kunde", action="append", default=[], metavar="TEXT",
                     help="nur Mails mit TEXT in Von/An/Cc (Adresse, Domain oder Name), mehrfach möglich; "
                          "bei .txt wird die ganze Mail durchsucht")
@@ -1197,6 +1426,25 @@ def main():
     for zeile in zeilen_lesen(args.begriffe):
         (ausnahmen if zeile.startswith("!") else begriffe).append(zeile.lstrip("!").strip())
     anon = Anonymisierer(ausnahmen)
+    listen_pfad = args.listen
+    if listen_pfad is None:
+        auto = Path(__file__).resolve().parent / "listen"
+        if auto.is_dir():
+            listen_pfad = auto
+    if listen_pfad:
+        listen = _lade_listen_ordner(listen_pfad)
+        if listen["namen"]:
+            print(f"Namenswörterbuch: {len(listen['namen'])} Einträge geladen.")
+            anon.namen_woerterbuch(listen["namen"])
+        if listen["telefon"]:
+            anon.telefon_liste(listen["telefon"])
+            print(f"Telefonnummern: {len(listen['telefon'])} Einträge geladen.")
+        for b in listen["begriffe"]:
+            b = b.strip()
+            if b:
+                anon.begriff(b, "BEGRIFF")
+        if listen["begriffe"]:
+            print(f"Blacklist-Begriffe: {len(listen['begriffe'])} Einträge geladen.")
     for zeile in begriffe:
         teile = re.split(r"[|=]", zeile, maxsplit=1)
         label = re.sub(r"\W+", "_", teile[1].strip().upper()).strip("_") if len(teile) > 1 else ""
